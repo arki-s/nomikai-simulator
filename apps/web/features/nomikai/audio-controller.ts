@@ -1,11 +1,11 @@
 import { eventKey } from "./simulation";
 import type { SimulationEvent } from "./types";
 
-// 実ファイルの分解済み日本語名を保ち、OSによる正規化差で404になるのを防ぐ。
+// Gitにある実ファイル名（NFC）と一致させ、正規化差による404を防ぐ。
 export const SOUND_EFFECTS = {
   drink: "/nomikai/audio/se/gulp_down_water1.mp3",
-  eat: "/nomikai/audio/se/食べ物をパクッ.mp3",
-  toast: "/nomikai/audio/se/グラス乾杯1.mp3",
+  eat: "/nomikai/audio/se/食べ物をパクッ.mp3",
+  toast: "/nomikai/audio/se/グラス乾杯1.mp3",
 };
 export const CLOSING_BGM = "/nomikai/audio/bgm/44hotaruno_hikari.mp3";
 export type AudioPort = { src: string; currentTime: number; volume: number; loop: boolean; play(): Promise<void>; pause(): void };
