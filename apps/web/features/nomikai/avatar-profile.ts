@@ -30,14 +30,11 @@ export function parseAvatarProfile(input: unknown): AvatarProfileResult {
       return "";
     }
     const text = value[field].trim();
-    if (required && !text) errors[field] = "required";
-    let length = 0;
-    for (const character of text) {
-      // Display limits count Unicode code points, not UTF-16 units.
-      if (character && ++length > AVATAR_PROFILE_LIMITS[field]) {
-        errors[field] = "too_long";
-        break;
-      }
+    // 空白や非表示文字だけの名前は空とみなす。見える名前の結合文字は保持する。
+    if (required && !/[^\s\p{Default_Ignorable_Code_Point}\p{Control}]/u.test(text)) errors[field] = "required";
+    // Display limits count Unicode code points, not UTF-16 units.
+    if (!errors[field] && text.length > AVATAR_PROFILE_LIMITS[field] && [...text].length > AVATAR_PROFILE_LIMITS[field]) {
+      errors[field] = "too_long";
     }
     return text;
   }

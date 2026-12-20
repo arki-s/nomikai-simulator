@@ -46,3 +46,11 @@ test("欠けた値、誤った型、オブジェクト以外を拒否する", ()
     assert.deepEqual(parseAvatarProfile(input), { ok: false, errors: { input: "invalid" } });
   }
 });
+
+test("非表示文字だけの名前は拒否し、見える名前の結合文字は保持する", () => {
+  assert.deepEqual(parseAvatarProfile({ ...profile, displayName: " \u200B\u200D\u00AD\u0001" }), {
+    ok: false, errors: { displayName: "required" },
+  });
+  const displayName = "👩\u200D💻";
+  assert.deepEqual(parseAvatarProfile({ ...profile, displayName }), { ok: true, profile: { ...profile, displayName } });
+});
