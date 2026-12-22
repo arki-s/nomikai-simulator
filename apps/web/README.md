@@ -18,6 +18,10 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+### Agent設定の開発プレビュー
+
+開発サーバーで [`/dev/agent-profile`](http://localhost:3000/dev/agent-profile) を直接開くと、架空のAgentの表示名・口調・飲酒方針を入力して検証できます。入力は保存されません。このルートは本番ビルドに含まれず、公開デモからのリンクもありません。
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More
