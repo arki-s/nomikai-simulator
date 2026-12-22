@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test features/nomikai/*.test.ts features/nomikai/server/*.test.ts app/api/nomikai/*.test.ts",
+    "test": "tsx --test next.config.test.ts features/nomikai/*.test.ts features/nomikai/server/*.test.ts app/api/nomikai/*.test.ts",
     "typecheck": "tsc --noEmit --incremental false"
   },
   "dependencies": {
