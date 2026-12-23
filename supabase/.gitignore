@@ -6,3 +6,6 @@
 signing_keys.json
 *.pem
 *.key
+
+# Studioで保存したローカルSQLメモは共有しない。
+/snippets/
