@@ -2,6 +2,6 @@ node_modules
 .next
 dist
 .env
-.env.local
+.env.*
 .DS_Store
 docs

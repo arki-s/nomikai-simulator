@@ -1,0 +1,8 @@
+# CLIが生成するローカル状態・リンク情報・鍵は公開しない。
+.branches/
+.temp/
+.env*
+!.env.example
+signing_keys.json
+*.pem
+*.key

@@ -64,6 +64,38 @@ make up
 
 Makeを使わない場合は `docker compose up -d` で起動できます。Node.js 24.24.0を使い、初回や再起動時に `npm ci` でロックファイル通りに依存を入れます。ソースは手元の編集を反映し、コンテナの依存とビルドキャッシュはホスト側と分けます。AIを使う場合だけ、下記と同じく `apps/web/.env.local` をホスト側に置いてください。キーなしでも動作します。
 
+### ローカルSupabase（任意・開発専用）
+
+データベースの開発基盤として、既存のWebコンテナと独立したSupabase CLIのローカルスタックを使います。Docker Desktopなどを起動し、ホスト側にもNode.js 24.24.0を用意してください。Supabaseアカウント・クラウドプロジェクト・実APIキーは不要です。通常の公開デモは引き続き `make up` だけで動きます。
+
+リポジトリのルートで実行します。
+
+```bash
+make supabase-setup   # 固定バージョンのCLIをnpm ciでインストール（初回、tools/supabase-cli配下）
+make supabase-up      # 設定検証とローカルスタック起動（初回はイメージ取得に時間がかかる）
+make up               # 既存のWebコンテナ（Supabaseとは独立）
+```
+
+| コマンド | 用途 |
+| --- | --- |
+| `make supabase-check` | CLIによるローカル設定ファイルの検証 |
+| `make supabase-status` | ローカルサービスの状態・接続情報を表示（キーを共有しない） |
+| `make supabase-down` | このプロジェクトのSupabaseを停止、DBデータは保持 |
+| `make supabase-reset CONFIRM=1` | **ローカルDBのデータを消去**し、マイグレーション＋seedで再構築 |
+
+- Webデモ：[http://127.0.0.1:3000](http://127.0.0.1:3000)
+- Supabase API：[http://127.0.0.1:54321](http://127.0.0.1:54321)
+- PostgreSQL：`127.0.0.1:54322`、Studio：[http://127.0.0.1:54323](http://127.0.0.1:54323)
+- テストメール：[http://127.0.0.1:54324](http://127.0.0.1:54324)（送信先に実メールを届けず、ローカルで確認）
+
+Supabase用のポートが既存の別プロジェクトに使われている場合は、そのプロジェクトを止めるか、ローカル設定のポートを変更してから起動してください。Webの3000番とは競合しません。専用Dockerネットワークはループバックへのバインドを指定し、停止後も再利用します。共有ネットワークや外部へのポート公開は行わないでください。
+
+`supabase/config.jsonc` と `supabase/seed.sql` は共有しますが、CLIのローカル状態・鍵・実際の環境変数はコミットしないでください。`supabase/.env.example` は将来の接続用ダミー例で、今はWebアプリから読み込まれません。実データやクラウドのキーは使用しません。認証・永続化、コンテナ内のWebとSupabaseとの接続は後続の作業です。
+
+**初回の動作確認**（空のローカルスタック／架空データのみ）：上記の起動後、StudioとWebデモをそれぞれ開き、デモを開始できることを確認します。次に `make supabase-down` → `make supabase-up` → `make supabase-reset CONFIRM=1` を実行し、再構築後にStudioへ接続できること、デモが引き続き動くことを確認します。リセットはローカル専用ですがデータを消すため、既存データが必要な場合は実行しないでください。最後は `make supabase-down` と `make down` で別々に停止できます。
+
+公式：[Supabase CLIのローカル開発](https://supabase.com/docs/guides/local-development/cli/getting-started) / [CLIのdb reset](https://supabase.com/docs/reference/cli/supabase-db-reset)
+
 ### Dockerを使わずに起動
 
 Node.js 24.24.0を使います。nvmを使用する場合はリポジトリのルートで `nvm use` を実行します。
