@@ -1,0 +1,43 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // 既存のWeb用ポート3000とは分け、ローカル専用のプロジェクトIDを固定する。
+  "project_id": "nomikai-simulator",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public", "graphql_public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "pooler": {"enabled": false, "port": 54329},
+    "migrations": {"enabled": true, "schema_paths": []},
+    "seed": {"enabled": true, "sql_paths": ["./seed.sql"]}
+  },
+  "studio": {
+    "enabled": true,
+    "port": 54323,
+    "api_url": "http://127.0.0.1"
+  },
+  "local_smtp": {"enabled": true, "port": 54324},
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "additional_redirect_urls": ["http://localhost:3000"],
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 8,
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "double_confirm_changes": true
+    }
+  },
+  "storage": {"enabled": true},
+  "realtime": {"enabled": true},
+  "analytics": {"enabled": false, "port": 54327},
+  "edge_runtime": {"enabled": false, "inspector_port": 8083}
+}
