@@ -82,6 +82,7 @@ make up               # 既存のWebコンテナ（Supabaseとは独立）
 | `make supabase-status` | ローカルサービスの状態・接続情報を表示（キーを共有しない） |
 | `make supabase-down` | このプロジェクトのSupabaseを停止、DBデータは保持 |
 | `make supabase-reset CONFIRM=1` | **ローカルDBのデータを消去**し、マイグレーション＋seedで再構築 |
+| `make supabase-test` | ローカルDBのpgTAPテスト（架空データを使用し終了時にロールバック） |
 
 - Webデモ：[http://127.0.0.1:3000](http://127.0.0.1:3000)
 - Supabase API：[http://127.0.0.1:54321](http://127.0.0.1:54321)
@@ -93,6 +94,8 @@ Supabase用のポートが既存の別プロジェクトに使われている場
 `supabase/config.jsonc` と `supabase/seed.sql` は共有しますが、CLIのローカル状態・鍵・実際の環境変数・StudioのローカルSQLスニペット（`supabase/snippets/`）はコミットしないでください。`supabase/.env.example` は将来の接続用ダミー例で、今はWebアプリから読み込まれません。実データやクラウドのキーは使用しません。認証・永続化、コンテナ内のWebとSupabaseとの接続は後続の作業です。
 
 **初回の動作確認**（空のローカルスタック／架空データのみ）：上記の起動後、StudioとWebデモをそれぞれ開き、デモを開始できることを確認します。次に `make supabase-down` → `make supabase-up` → `make supabase-reset CONFIRM=1` を実行し、再構築後にStudioへ接続できること、デモが引き続き動くことを確認します。リセットはローカル専用ですがデータを消すため、既存データが必要な場合は実行しないでください。最後は `make supabase-down` と `make down` で別々に停止できます。
+
+**本人プロフィールのDB検証**：新しいマイグレーションを適用した使い捨てローカルDBで `make supabase-test` を実行します。最初からの再現性を確認する場合のみ、必要なデータがないことを確認した上で `make supabase-reset CONFIRM=1` → `make supabase-test` と進めます。テストは本人の取得・表示名更新、他人の取得・更新拒否、未認証拒否、状態等の変更拒否と入力制約を確認します。架空のAuthユーザーはテスト内だけで作成し、通常の認証済み／未認証ロールで操作してロールバックします。アプリからのAuth登録・ログイン・プロフィール初期化はまだ未実装です。
 
 公式：[Supabase CLIのローカル開発](https://supabase.com/docs/guides/local-development/cli/getting-started) / [CLIのdb reset](https://supabase.com/docs/reference/cli/supabase-db-reset)
 

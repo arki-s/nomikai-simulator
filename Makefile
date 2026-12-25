@@ -3,7 +3,7 @@ COMPOSE ?= docker compose
 .PHONY: help up down logs ps
 
 help:
-	@printf '%s\n' 'make up    : start the local app (http://127.0.0.1:3000)' 'make down  : stop the local app' 'make logs  : follow the web logs (Ctrl+C to exit)' 'make ps    : show service status' 'make supabase-setup : install pinned local CLI' 'make supabase-check : validate local config' 'make supabase-up    : start local Supabase' 'make supabase-status : show local endpoints (contains local credentials)' 'make supabase-down  : stop local Supabase (keep local data)' 'make supabase-reset CONFIRM=1 : rebuild local DB (deletes local data)'
+	@printf '%s\n' 'make up    : start the local app (http://127.0.0.1:3000)' 'make down  : stop the local app' 'make logs  : follow the web logs (Ctrl+C to exit)' 'make ps    : show service status' 'make supabase-setup : install pinned local CLI' 'make supabase-check : validate local config' 'make supabase-up    : start local Supabase' 'make supabase-status : show local endpoints (contains local credentials)' 'make supabase-down  : stop local Supabase (keep local data)' 'make supabase-reset CONFIRM=1 : rebuild local DB (deletes local data)' 'make supabase-test : run local database tests'
 
 up:
 	$(COMPOSE) up -d
@@ -20,7 +20,7 @@ ps:
 # SupabaseはWebのコンテナとは別に、ホストのDockerで起動する。
 SUPABASE := env -u SUPABASE_STACK -u SUPABASE_EXPERIMENTAL_STACK_ENABLED SUPABASE_TELEMETRY_DISABLED=1 ./tools/supabase-cli/node_modules/.bin/supabase --workdir "$(CURDIR)"
 SUPABASE_NETWORK := nomikai-simulator-local
-.PHONY: supabase-setup supabase-check supabase-up supabase-down supabase-status supabase-reset
+.PHONY: supabase-setup supabase-check supabase-up supabase-down supabase-status supabase-reset supabase-test
 
 supabase-setup:
 	npm --prefix tools/supabase-cli ci --no-audit --no-fund
@@ -46,3 +46,7 @@ supabase-status:
 supabase-reset:
 	@test "$(CONFIRM)" = "1" || { echo 'Local Supabase data will be deleted. Run make supabase-reset CONFIRM=1 to proceed.'; exit 1; }
 	$(SUPABASE) db reset
+
+# pgTAP検証はローカルDBのみ。テストデータはトランザクションで破棄する。
+supabase-test:
+	$(SUPABASE) test db
