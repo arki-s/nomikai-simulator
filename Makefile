@@ -49,4 +49,4 @@ supabase-reset:
 
 # pgTAP検証はローカルDBのみ。テストデータはトランザクションで破棄する。
 supabase-test:
-	$(SUPABASE) test db
+	$(SUPABASE) test db --network-id $(SUPABASE_NETWORK)
