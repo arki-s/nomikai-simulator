@@ -91,13 +91,19 @@ make up               # 既存のWebコンテナ（Supabaseとは独立）
 
 Supabase用のポートが既存の別プロジェクトに使われている場合は、そのプロジェクトを止めるか、ローカル設定のポートを変更してから起動してください。Webの3000番とは競合しません。専用Dockerネットワークはループバックへのバインドを指定し、停止後も再利用します。共有ネットワークや外部へのポート公開は行わないでください。
 
-`supabase/config.jsonc` と `supabase/seed.sql` は共有しますが、CLIのローカル状態・鍵・実際の環境変数・StudioのローカルSQLスニペット（`supabase/snippets/`）はコミットしないでください。`supabase/.env.example` は将来の接続用ダミー例で、今はWebアプリから読み込まれません。実データやクラウドのキーは使用しません。認証・永続化、コンテナ内のWebとSupabaseとの接続は後続の作業です。
+`supabase/config.jsonc` と `supabase/seed.sql` は共有しますが、CLIのローカル状態・鍵・実際の環境変数・StudioのローカルSQLスニペット（`supabase/snippets/`）はコミットしないでください。`supabase/.env.example` は接続用ダミー例です（このファイル自体はWebアプリから読み込まれません）。実データやクラウドのキーは使用しません。永続化、コンテナ内のWebとSupabaseとの接続は後続の作業です。
 
 **初回の動作確認**（空のローカルスタック／架空データのみ）：上記の起動後、StudioとWebデモをそれぞれ開き、デモを開始できることを確認します。次に `make supabase-down` → `make supabase-up` → `make supabase-reset CONFIRM=1` を実行し、再構築後にStudioへ接続できること、デモが引き続き動くことを確認します。リセットはローカル専用ですがデータを消すため、既存データが必要な場合は実行しないでください。最後は `make supabase-down` と `make down` で別々に停止できます。
 
 **本人プロフィールのDB検証**：新しいマイグレーションを適用した使い捨てローカルDBで `make supabase-test` を実行します。最初からの再現性を確認する場合のみ、必要なデータがないことを確認した上で `make supabase-reset CONFIRM=1` → `make supabase-test` と進めます。テストは本人の取得・表示名更新、他人の取得・更新拒否、未認証拒否、状態等の変更拒否と入力制約を確認します。架空のAuthユーザーはテスト内だけで作成し、通常の認証済み／未認証ロールで操作してロールバックします。アプリからのAuth登録・ログイン・プロフィール初期化はまだ未実装です。
 
-公式：[Supabase CLIのローカル開発](https://supabase.com/docs/guides/local-development/cli/getting-started) / [CLIのdb reset](https://supabase.com/docs/reference/cli/supabase-db-reset)
+**本人識別のSSR基盤**：公開デモにはSupabase設定は不要です。認証基盤を確認する際は、使い捨てローカルSupabaseを起動し、`supabase/.env.example` を参考に `apps/web/.env.local` にAPI URLと `make supabase-status` に表示されるPublishable key（`sb_publishable_...`）のみ設定します。Secret key・service_roleキーは使いません。接続先URLはホストのループバックHTTPまたはHTTPSに限定します。現段階の認証接続はホストから `npm run dev` で確認し、Docker版の公開デモは従来どおりSupabaseなしで利用できます。
+
+- `GET /api/auth/me` は認証済みの本人IDだけを返し、未認証・未確認メール・更新不能なセッションは401、設定不足やサービス障害は503。リクエストから本人IDや役割を受け取りません。Cookieの有効性はSupabase Authの `getUser()` で毎リクエスト確認し、同じクライアントを後続のDB操作に使います。Cookie更新はRoute Handler/Server Actionで行い、応答をキャッシュしません。
+- ログインUI・登録・実際のアカウント準備は後続です。保護画面のServer ComponentとProxyのセッション更新連携もその導入時に追加します。通常権限の本人操作にはDB側のRLSと状態確認が引き続き必要です。
+- `npm test` に本人識別・期限切れ・未確認・障害・設定未入力のテストを追加しています。実Authサーバーでの有効なセッションと更新処理は架空アカウントを用意した後に確認します。
+
+公式：[Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client) / [Supabase CLIのローカル開発](https://supabase.com/docs/guides/local-development/cli/getting-started) / [CLIのdb reset](https://supabase.com/docs/reference/cli/supabase-db-reset)
 
 ### Dockerを使わずに起動
 
