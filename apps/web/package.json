@@ -7,14 +7,17 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test next.config.test.ts features/nomikai/*.test.ts features/nomikai/server/*.test.ts app/api/nomikai/*.test.ts",
+    "test": "tsx --test next.config.test.ts features/nomikai/*.test.ts features/nomikai/server/*.test.ts app/api/nomikai/*.test.ts features/auth/server/*.test.ts",
     "typecheck": "tsc --noEmit --incremental false"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
     "next": "16.5.3",
     "openai": "^6.32.0",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
