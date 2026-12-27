@@ -83,6 +83,7 @@ make up               # 既存のWebコンテナ（Supabaseとは独立）
 | `make supabase-down` | このプロジェクトのSupabaseを停止、DBデータは保持 |
 | `make supabase-reset CONFIRM=1` | **ローカルDBのデータを消去**し、マイグレーション＋seedで再構築 |
 | `make supabase-test` | ローカルDBのpgTAPテスト（架空データを使用し終了時にロールバック） |
+| `make supabase-fixtures` | ローカルAuthの架空アカウント5件を準備・ログイン確認（ホストのWeb依存が必要） |
 
 - Webデモ：[http://127.0.0.1:3000](http://127.0.0.1:3000)
 - Supabase API：[http://127.0.0.1:54321](http://127.0.0.1:54321)
@@ -100,8 +101,30 @@ Supabase用のポートが既存の別プロジェクトに使われている場
 **本人識別のSSR基盤**：公開デモにはSupabase設定は不要です。認証基盤を確認する際は、使い捨てローカルSupabaseを起動し、`supabase/.env.example` を参考に `apps/web/.env.local` にAPI URLと `make supabase-status` に表示されるPublishable key（`sb_publishable_...`）のみ設定します。Secret key・service_roleキーは使いません。接続先URLはホストのループバックHTTPまたはHTTPSに限定します。現段階の認証接続はホストから `npm run dev` で確認し、Docker版の公開デモは従来どおりSupabaseなしで利用できます。
 
 - `GET /api/auth/me` は認証済みの本人IDだけを返し、未認証・未確認メール・更新不能なセッションは401、設定不足やサービス障害は503。リクエストから本人IDや役割を受け取りません。Cookieの有効性はSupabase Authの `getUser()` で毎リクエスト確認し、同じクライアントを後続のDB操作に使います。Cookie更新はRoute Handler/Server Actionで行い、応答をキャッシュしません。
-- ログインUI・登録・実際のアカウント準備は後続です。保護画面のServer ComponentとProxyのセッション更新連携もその導入時に追加します。通常権限の本人操作にはDB側のRLSと状態確認が引き続き必要です。
-- `npm test` に本人識別・期限切れ・未確認・障害・設定未入力のテストを追加しています。実Authサーバーでの有効なセッションと更新処理は架空アカウントを用意した後に確認します。
+- ログインUI・登録は後続です。検証用の架空アカウントは下記の手順で準備できます。保護画面のServer ComponentとProxyのセッション更新連携もその導入時に追加します。通常権限の本人操作にはDB側のRLSと状態確認が引き続き必要です。
+- `npm test` に本人識別・期限切れ・未確認・障害・設定未入力のテストを追加しています。実Authサーバーのセッション確認は以下の架空アカウントで行えます。
+
+**ローカルAuthの架空アカウント準備**（実利用者・クラウドには使わない）：
+
+```bash
+npm --prefix apps/web ci
+make supabase-up
+make supabase-fixtures
+make supabase-fixtures   # 再実行：作成0件・再利用5件
+```
+
+このコマンドは固定ID・予約済みの `.invalid` メールアドレスを持つ確認済みAuthユーザーだけを準備します。パスワードはローカル検証用の共通ダミー値 `Nomikai-local-fixture-only-2026!` です。秘密情報を貼り付ける必要はありません。CLIのローカルstatusから接続情報を取得し、固定の `http://127.0.0.1:54321` 以外には接続しません。ローカルSecret keyは準備に限ってプロセス内で使用し、通常クライアントはPublishable keyのみ。キー・トークンを表示・保存しません。管理APIでメール確認済みとするため、実メールや確認メールは送信しません。
+
+| ラベル | メールアドレス | 後続の検証で想定する人物 |
+| --- | --- | --- |
+| dual-owner-member | dual-owner-member@nomikai.example.invalid | A社owner兼B社member |
+| a-admin | a-admin@nomikai.example.invalid | A社admin |
+| a-member | a-member@nomikai.example.invalid | A社一般 |
+| b-owner | b-owner@nomikai.example.invalid | B社owner |
+| unaffiliated | unaffiliated@nomikai.example.invalid | 未所属 |
+| anonymous | なし | 未認証 |
+
+会社・所属・プロフィール行はまだ作成しません。上のラベルは検証シナリオ識別用で、Authの権限は5名とも通常の `authenticated` です。権限や所属をメタデータで与えることはありません。スクリプトは各ユーザーのパスワードログイン、Authの本人確認、ログアウト、その前後で別の未認証クライアントにセッションがないことを確認します。既存の固定IDに別のユーザーがいた場合やログインできない場合はエラーで停止し、既存ユーザーの更新・削除はしません。準備したアカウントはローカルDBに残り、普通の `make supabase-test` のロールバックとは別です。DBをリセットした後は再実行してください。通常のseed.sqlとマイグレーションにはアカウントを含めないため、自動的にクラウドへ投入されません。
 
 公式：[Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client) / [Supabase CLIのローカル開発](https://supabase.com/docs/guides/local-development/cli/getting-started) / [CLIのdb reset](https://supabase.com/docs/reference/cli/supabase-db-reset)
 
