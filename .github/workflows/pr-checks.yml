@@ -1,0 +1,99 @@
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+# 古い検証が最新PRの結果と混ざらないよう、同じPRの旧実行のみを取り消す。
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (Node)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENAI_API_KEY: ''
+      NEXT_TELEMETRY_DISABLED: '1'
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      # Duetのレビューと同じPR headを検証する。トークンはcheckout後に残さない。
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Checked revision
+        run: git rev-parse HEAD
+      - name: Install dependencies
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Production build (no AI key)
+        run: npm run build
+
+  db:
+    name: DB (local Supabase)
+    # 毎PRで実行し、間接的な変更によるDB回帰も見逃さない。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Checked revision
+        run: git rev-parse HEAD
+      - name: Install pinned Supabase CLI
+        timeout-minutes: 5
+        run: make supabase-setup
+      - name: Validate local config
+        run: make supabase-check
+      - name: Start disposable local Supabase
+        timeout-minutes: 15
+        # startの出力にはローカル用の認証情報も含まれるため公開ログには載せない。
+        run: |
+          if ! make supabase-up >/dev/null 2>&1; then
+            echo "::error::Local Supabase startup failed; reproduce with make supabase-up on a disposable local environment."
+            exit 1
+          fi
+      - name: Rebuild local DB from migrations
+        timeout-minutes: 5
+        run: |
+          if ! make supabase-reset CONFIRM=1 >/dev/null 2>&1; then
+            echo "::error::Local database reset failed; reproduce with make supabase-reset CONFIRM=1 on a disposable local environment."
+            exit 1
+          fi
+      - name: pgTAP
+        timeout-minutes: 5
+        run: make supabase-test
+      - name: Stop local Supabase
+        if: ${{ always() }}
+        timeout-minutes: 5
+        run: |
+          # インストール前の失敗時は停止対象がない。それ以外は起動失敗時にも停止を試みる。
+          if [[ -x tools/supabase-cli/node_modules/.bin/supabase ]]; then
+            if ! make supabase-down >/dev/null 2>&1; then
+              echo "::error::Local Supabase cleanup failed."
+              exit 1
+            fi
+          fi

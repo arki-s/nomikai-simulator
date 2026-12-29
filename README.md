@@ -234,6 +234,42 @@ npm run build
 
 ブラウザでの確認項目：人数不足時の開始禁止、参加者・店舗選択、1人ずつの進行、飲食物名とメーターの一致、発言後の吹き出し解除、累積ログ、20ターン終了、AI上限、再開催・設定変更、連打防止、通信失敗時の状態維持、再読み込みでの初期化、スマートフォン幅とキーボード操作。
 
+### PRの自動検証（GitHub Actions）
+
+`main` 向けPRの作成・更新・再オープン時に、[PR checks](.github/workflows/pr-checks.yml) が起動します。各ジョブはPRの最新headをcheckoutし、ログの `Checked revision` に検証したSHAを表示します。PRの「Checks」から最新の **App (Node)** と **DB (local Supabase)** を開いて結果を確認してください。
+
+- App：`.nvmrc` のNode.jsと `apps/web/package-lock.json` を使い、`npm ci` → テスト → 型チェック → lint → 本番ビルド。実AIキーやSupabase接続は使いません。
+- DB：毎PRで独立して実行（ファイル種別によるスキップなし）。使い捨てGitHubホストランナーで固定版CLIをインストールし、ローカルSupabaseを起動、マイグレーションからDBを再構築、pgTAPを実行します。失敗時も停止を試みます。
+- 古いコミットの実行は新しいPR更新で取り消されます。main向けPR以外では起動しません。自動マージやデプロイは行わず、Duetの仕様レビューと手動の公開デモ確認は従来どおりです。フォークからのPRでGitHubの実行承認待ちの場合は、未検証として扱います。
+
+CIはPRのheadを検証し、最新mainとの仮マージ結果までは検証しません。PRの作業中にmainが進んだ場合は、マージ前に最新mainをPRブランチへ取り込み、競合を解消してから更新後のheadで両ジョブが成功したことを確認してください。
+
+失敗時は、該当PRのChecksで最初に失敗したステップと検証SHAを確認します。アプリはリポジトリ直下から次のコマンドで再現できます。
+
+```bash
+nvm use
+cd apps/web
+npm ci
+OPENAI_API_KEY='' npm test
+npm run typecheck
+npm run lint
+OPENAI_API_KEY='' NEXT_TELEMETRY_DISABLED=1 npm run build
+```
+
+DBは、**必要なデータが一切ない使い捨てローカル環境**（Docker起動済み）で、リポジトリ直下から実行します。失敗した場合も最後に停止してください。
+
+```bash
+nvm use
+make supabase-setup
+make supabase-check
+make supabase-up
+make supabase-reset CONFIRM=1
+make supabase-test
+make supabase-down
+```
+
+CIでは起動・再構築・停止時のCLI出力を公開ログに表示しません（ローカルの認証情報を含む可能性があるため）。その段階で失敗したらローカルのコンソールで原因を確認し、鍵・設定値・実データをPRやログに貼らないでください。pgTAPの失敗はジョブの失敗として表示されます。両ジョブとも実データ・クラウドへの接続・リポジトリシークレットは不要です。
+
 ### 公開デモの回帰確認（AIキー・DBなし）
 
 認証や永続化を追加する場合も、未ログインで従来の公開デモを完走できることを確認します。Node.js 24.24.0を使い、リポジトリ直下から次のコマンドで本番ビルドを起動します。キーは空文字で明示するため、手元の環境変数ファイルを書き換える必要はありません。Supabaseは起動不要です。
