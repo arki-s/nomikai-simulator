@@ -86,6 +86,12 @@ jobs:
       - name: pgTAP
         timeout-minutes: 5
         run: make supabase-test
+      - name: Install app dependencies for local registration
+        timeout-minutes: 5
+        run: npm ci --prefix apps/web
+      - name: Local email registration smoke
+        timeout-minutes: 5
+        run: make supabase-registration-test
       - name: Stop local Supabase
         if: ${{ always() }}
         timeout-minutes: 5

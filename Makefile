@@ -3,7 +3,7 @@ COMPOSE ?= docker compose
 .PHONY: help up down logs ps
 
 help:
-	@printf '%s\n' 'make up    : start the local app (http://127.0.0.1:3000)' 'make down  : stop the local app' 'make logs  : follow the web logs (Ctrl+C to exit)' 'make ps    : show service status' 'make supabase-setup : install pinned local CLI' 'make supabase-check : validate local config' 'make supabase-up    : start local Supabase' 'make supabase-status : show local endpoints (contains local credentials)' 'make supabase-down  : stop local Supabase (keep local data)' 'make supabase-reset CONFIRM=1 : rebuild local DB (deletes local data)' 'make supabase-test : run local database tests' 'make supabase-fixtures : prepare and verify local-only fake Auth accounts'
+	@printf '%s\n' 'make up    : start the local app (http://127.0.0.1:3000)' 'make down  : stop the local app' 'make logs  : follow the web logs (Ctrl+C to exit)' 'make ps    : show service status' 'make supabase-setup : install pinned local CLI' 'make supabase-check : validate local config' 'make supabase-up    : start local Supabase' 'make supabase-status : show local endpoints (contains local credentials)' 'make supabase-down  : stop local Supabase (keep local data)' 'make supabase-reset CONFIRM=1 : rebuild local DB (deletes local data)' 'make supabase-test : run local database tests' 'make supabase-fixtures : prepare and verify local-only fake Auth accounts' 'make supabase-registration-test : verify local email registration (disposable DB)'
 
 up:
 	$(COMPOSE) up -d
@@ -54,3 +54,8 @@ supabase-test:
 # 明示的にローカルAuthの架空アカウントだけを準備する。DB resetやクラウドへのseedは行わない。
 supabase-fixtures:
 	node apps/web/scripts/local-auth-fixtures.mjs
+
+# 使い捨てローカルSupabase + Mailpitで実際の登録から本人取得まで検証。
+.PHONY: supabase-registration-test
+supabase-registration-test:
+	node apps/web/scripts/local-registration-smoke.mjs
