@@ -5,7 +5,10 @@ create table public.organizations (
   status text not null default 'active',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint organizations_name_check check (char_length(name) <= 100 and name ~ '[^[:space:]　]'),
+  -- Agent名と同様、不可視文字だけの値を拒否する。可視文字との組合せは保持。
+  constraint organizations_name_check check (
+    char_length(name) <= 100 and name collate "C" ~ U&'[^\0001-\0020\007f-\00a0\00ad\034f\061c\115f-\1160\1680\17b4-\17b5\180b-\180f\2000-\200f\2028-\202f\205f-\206f\3000\3164\fe00-\fe0f\feff\ffa0\fff0-\fff8\+01bca0-\+01bca3\+01d173-\+01d17a\+0e0000-\+0e0fff]'
+  ),
   constraint organizations_status_check check (status in ('active', 'suspended', 'archived'))
 );
 
@@ -20,7 +23,9 @@ create table public.memberships (
   left_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint memberships_display_name_check check (char_length(display_name) <= 40 and display_name ~ '[^[:space:]　]'),
+  constraint memberships_display_name_check check (
+    char_length(display_name) <= 40 and display_name collate "C" ~ U&'[^\0001-\0020\007f-\00a0\00ad\034f\061c\115f-\1160\1680\17b4-\17b5\180b-\180f\2000-\200f\2028-\202f\205f-\206f\3000\3164\fe00-\fe0f\feff\ffa0\fff0-\fff8\+01bca0-\+01bca3\+01d173-\+01d17a\+0e0000-\+0e0fff]'
+  ),
   constraint memberships_role_check check (role in ('owner', 'admin', 'member')),
   constraint memberships_status_check check (status in ('active', 'suspended', 'left')),
   constraint memberships_left_at_check check (

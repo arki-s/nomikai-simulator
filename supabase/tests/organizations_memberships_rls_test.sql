@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(80);
+select plan(88);
 
 insert into auth.users (id,email,email_confirmed_at,is_anonymous)
 select ('40000000-0000-4000-8000-' || lpad(i::text,12,'0'))::uuid,
@@ -40,6 +40,9 @@ select lives_ok($$insert into public.organizations(name,status) values ('A社','
 select lives_ok($$insert into public.organizations(name) values (repeat('🍵',100))$$,'社名100コードポイント');
 select throws_ok($$insert into public.organizations(name) values (repeat('🍵',101))$$,'23514',null,'社名101文字を拒否');
 select throws_ok($$insert into public.organizations(name) values ('　 ')$$,'23514',null,'空白だけの社名拒否');
+select throws_ok($$insert into public.organizations(name) values (U&'\200b\3164')$$,'23514',null,'不可視文字だけの社名拒否');
+select throws_ok($$insert into public.organizations(name) values (U&'\0009\feff\00ad')$$,'23514',null,'制御・不可視文字だけの社名拒否');
+select lives_ok($$insert into public.organizations(name) values ('可視社名👩‍💻')$$,'可視文字とZWJを含む社名を許可');
 select throws_ok($$insert into public.organizations(name,status) values ('不正','unknown')$$,'23514',null,'会社状態制約');
 select throws_ok($$insert into public.memberships(organization_id,user_id,display_name) values ('41000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','重複')$$,'23505',null,'会社×本人の重複拒否');
 select is((select count(*) from public.memberships where user_id='40000000-0000-4000-8000-000000000001'),2::bigint,'複数社所属を許可');
@@ -54,6 +57,9 @@ select throws_ok($$update public.memberships set status='unknown' where id='4200
 select lives_ok($$update public.memberships set display_name=repeat('🍵',40) where id='42000000-0000-4000-8000-000000000004'$$,'社内名40文字');
 select throws_ok($$update public.memberships set display_name=repeat('🍵',41) where id='42000000-0000-4000-8000-000000000004'$$,'23514',null,'社内名41文字拒否');
 select throws_ok($$update public.memberships set display_name='　 ' where id='42000000-0000-4000-8000-000000000004'$$,'23514',null,'空白だけの社内名拒否');
+select throws_ok($$update public.memberships set display_name=U&'\200b\3164' where id='42000000-0000-4000-8000-000000000004'$$,'23514',null,'不可視文字だけの社内名拒否');
+select throws_ok($$update public.memberships set display_name=U&'\0009\feff\00ad' where id='42000000-0000-4000-8000-000000000004'$$,'23514',null,'制御・不可視文字だけの社内名拒否');
+select lives_ok($$update public.memberships set display_name='可視社内名👩‍💻' where id='42000000-0000-4000-8000-000000000004'$$,'可視文字とZWJを含む社内名を許可');
 select lives_ok($$update public.memberships set display_name='A内名3' where id='42000000-0000-4000-8000-000000000004'$$,'社内名を復元');
 select throws_ok($$insert into public.memberships(organization_id,user_id,display_name) values ('41000000-0000-4000-8000-000000000099','40000000-0000-4000-8000-000000000005','不明会社')$$,'23503',null,'会社FK');
 select throws_ok($$insert into public.memberships(organization_id,user_id,display_name) values ('41000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000099','不明本人')$$,'23503',null,'本人FK');
@@ -73,6 +79,8 @@ select is((select private.active_organization_role('41000000-0000-4000-8000-0000
 select is((select count(*) from public.memberships where organization_id='41000000-0000-4000-8000-000000000001'),6::bigint,'A ownerは同社所属を取得');
 select results_eq($$select display_name from public.memberships where organization_id='41000000-0000-4000-8000-000000000002'$$,$$values ('B内名1'::text)$$,'Bでは自分の所属だけ');
 select lives_ok($$update public.organizations set name='A社更新' where id='41000000-0000-4000-8000-000000000001'$$,'ownerは自社名更新');
+select throws_ok($$update public.organizations set name=U&'\200b\3164' where id='41000000-0000-4000-8000-000000000001'$$,'23514',null,'ownerの不可視文字だけの社名変更を拒否');
+select results_eq($$select name from public.organizations where id='41000000-0000-4000-8000-000000000001'$$,$$values ('A社更新'::text)$$,'拒否された社名変更の前の名前を保持');
 select results_eq($$select name from public.organizations where id='41000000-0000-4000-8000-000000000001'$$,$$values ('A社更新'::text)$$,'ownerによる変更が保存');
 select ok((select updated_at>created_at from public.organizations where id='41000000-0000-4000-8000-000000000001'),'会社の日時はDB更新');
 select is_empty($$update public.organizations set name='変更されない' where id='41000000-0000-4000-8000-000000000002' returning id$$,'B memberはB社名更新不可');
